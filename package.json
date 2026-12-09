@@ -1,1 +1,0 @@
-{ "name": "medicine-billing", "private": true, "type": "module", "dependencies": { "@netlify/blobs": "latest" } }
