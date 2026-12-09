@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Medicine Shop Billing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--tx:#17211d;--mut:#5d6b65;--bd:#d8e0dc;--ac:#0b7a5a;--act:#fff;--dg:#b3261e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111613;--card:#1a211e;--tx:#e8efeb;--mut:#9aa9a2;--bd:#2d3833;--ac:#3fbf96;--act:#06241a;--dg:#f2827a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1;min-width:150px}
+main{max-width:1200px;margin:0 auto;padding:12px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+@media(max-width:860px){main{grid-template-columns:1fr;padding-bottom:84px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 8px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx);font:inherit;min-width:0}
+button{padding:9px 13px;border:1px solid var(--bd);border-radius:7px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+button.p{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button.on{border-color:var(--ac);color:var(--ac);font-weight:600}
+button.x{color:var(--dg)}
+.row{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+.row3{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+@media(max-width:520px){.row3{grid-template-columns:1fr 1fr}}
+.res{max-height:260px;overflow:auto;border:1px solid var(--bd);border-radius:7px;margin-top:6px}
+.res div{padding:9px;border-bottom:1px solid var(--bd);cursor:pointer}
+.res div:hover,.res div:active{background:var(--bg)}
+.mut,.res small,.note{color:var(--mut);font-size:12px}
+.err{color:var(--dg);font-size:13px}
+.ln{border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:8px}
+.ln.miss{border-color:var(--dg)}
+.ln .g{display:grid;gap:6px;grid-template-columns:1fr 1.2fr 1.2fr auto;align-items:end;margin-top:6px}
+@media(max-width:520px){.ln .g{grid-template-columns:1fr 1fr}}
+.tot{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:8px}
+.tot b{font-size:18px}
+.hide{display:none!important}
+table{width:100%;border-collapse:collapse}
+.tb td,.tb th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;font-size:13px}
+.n{text-align:right!important}
+.bar{display:none}
+@media(max-width:860px){.bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--bd);padding:10px 12px;gap:10px;align-items:center;justify-content:space-between}}
+#login{max-width:340px;margin:18vh auto;padding:16px}
+/* receipts (screen preview and print) */
+.rc{background:#fff;color:#000;font:12px/1.4 "Courier New",monospace;padding:10px;border:1px dashed #999;border-radius:6px;overflow-x:auto}
+.rc h3{margin:0;text-align:center;font-size:15px}.rc .c{text-align:center}
+.rc table{width:100%;border-collapse:collapse}.rc td,.rc th{padding:2px 0;text-align:left;vertical-align:top}
+.rc .n{text-align:right}.rc hr{border:0;border-top:1px dashed #000;margin:6px 0}
+.rc.a4{font:13px/1.45 system-ui,Arial,sans-serif;padding:16px}
+.rc.a4 h3{text-align:left;font-size:22px}.rc.a4 .c{text-align:left}
+.rc.a4 hr{border-top:1px solid #444}
+.rc.a4 table.it td,.rc.a4 table.it th{border-bottom:1px solid #ccc;padding:5px 4px}
+.rc.a4 table.it th{background:#eee}
+#pr{display:none}
+@media print{
+ body{background:#fff}
+ #app,#login,header,.bar{display:none!important}
+ #pr{display:block}
+ #pr .rc{border:0;border-radius:0;padding:0}
+}
+</style>
+<style id="ps"></style>
+</head>
+<body>
+<div id="login" class="card hide">
+ <h2>💊 Sign in</h2>
+ <label>Username</label><input id="un" autocomplete="username" autocapitalize="none"><label style="margin-top:6px">Password</label><input id="pw" type="password" autocomplete="current-password">
+ <p><button id="lg" class="p">Sign in</button> <span id="lerr" class="err"></span></p>
+</div>
+<div id="app" class="hide">
+<header>
+ <h1>💊 <span id="hname">Medicine Shop Billing</span></h1>
+ <button id="t-bill" class="on">New bill</button><button id="t-saved">Saved</button><button id="t-shop">Shop</button>
+</header>
+<main>
+<section>
+ <div id="v-bill">
+  <div class="card">
+   <h2>Find medicine <span class="mut">— type the name, tap a result to add it</span></h2>
+   <input id="q" placeholder="Brand, generic or manufacturer" autocomplete="off" autofocus>
+   <div id="res" class="res hide"></div>
+   <p class="note" id="qnote"></p>
+  </div>
+  <div class="card">
+   <details id="man"><summary><b>Add manually</b> <span class="mut">(not in the catalogue yet)</span></summary>
+    <div class="row3" style="margin-top:8px">
+     <div style="grid-column:span 2"><label>Product name</label><input id="m-name"></div>
+     <div><label>Strength</label><input id="m-str" placeholder="500 mg"></div>
+     <div><label>Generic (optional)</label><input id="m-gen"></div>
+     <div><label>Manufacturer (optional)</label><input id="m-mk"></div>
+     <div><label>Sale unit</label><select id="m-unit"></select></div>
+    </div>
+    <p><button id="m-add">Add to bill</button> <span id="m-err" class="err"></span></p>
+   </details>
+  </div>
+  <div class="card">
+   <h2>Bill</h2>
+   <div id="lines"></div>
+   <p id="empty" class="note">No items yet.</p>
+   <div class="row3">
+    <div><label>Discount</label><input id="disc" type="number" min="0" step="0.01" value="0" inputmode="decimal"></div>
+    <div><label>Type</label><select id="dtype"><option value="amt">৳ amount</option><option value="pct">% percent</option></select></div>
+    <div><label>Payment</label><select id="pay"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Card</option><option value="">Not recorded</option></select></div>
+    <div><label>Paid ৳ (blank = full)</label><input id="paid" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div><label>Customer</label><input id="cust"></div>
+    <div><label>Phone</label><input id="phone" inputmode="tel"></div>
+   </div>
+   <div class="tot" id="tot"></div>
+   <p id="serr" class="err"></p>
+   <p class="hide" id="dsk" style="display:block"><button id="save" class="p">Save bill</button> <button id="clear" class="x">Clear</button></p>
+  </div>
+ </div>
+ <div id="v-saved" class="hide card">
+  <h2>Saved bills</h2>
+  <input id="bq" placeholder="Filter by receipt no., customer or phone" style="margin-bottom:8px">
+  <table class="tb"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th class="n">Total</th></tr></thead><tbody id="blist"></tbody></table>
+  <p class="note">Tap a row to view or reprint. Bills keep the names, units and prices charged at the time.</p>
+ </div>
+ <div id="v-shop" class="hide card">
+  <h2>Shop details</h2>
+  <label>Shop name</label><input id="s-name">
+  <label style="margin-top:6px">Address</label><input id="s-addr">
+  <label style="margin-top:6px">Phone</label><input id="s-phone">
+  <label style="margin-top:6px">Receipt note</label><textarea id="s-foot" rows="2"></textarea>
+  <p><button id="s-save" class="p">Save</button> <button id="out">Sign out</button> <span id="s-ok" class="note"></span></p>
+  <div id="own" class="hide"><hr><h2>Staff accounts</h2><div id="ulist"></div><div class="row3"><div><label>Username</label><input id="u-n" autocomplete="off" autocapitalize="none"></div><div><label>Password (10+ characters)</label><input id="u-p" type="password" autocomplete="new-password"></div><div style="align-self:end"><button id="u-add">Add staff</button></div></div><p id="u-err" class="err"></p><hr><h2>Backup</h2><button id="bk">Download all bills (JSON)</button> <span class="note">Do this regularly and keep the file somewhere safe.</span></div>
+ </div>
+</section>
+<aside>
+ <div class="card">
+  <h2 id="rtitle">Receipt preview</h2>
+  <div class="row3" style="margin-bottom:8px">
+   <div><label>Preview</label><select id="pv"><option value="pos">POS</option><option value="a4">A4</option></select></div>
+   <div><label>POS paper</label><select id="pw2"><option value="80">80 mm</option><option value="58">58 mm</option></select></div>
+  </div>
+  <div id="receipt"></div>
+  <p style="margin-top:8px"><button id="p-pos" class="p">🖨 Print POS</button> <button id="p-a4">📄 A4 / PDF</button></p>
+  <p class="note">A4 / PDF: in the print window choose “Save as PDF” as the printer.</p>
+ </div>
+</aside>
+</main>
+<div class="bar"><div><div class="mut" id="bn">0 items</div><b id="bt">৳0.00</b></div><button id="save2" class="p">Save bill</button></div>
+</div>
+<div id="pr"></div>
+<script src="/app.js"></script>
+</body>
+</html>
